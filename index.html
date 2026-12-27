@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>commit-toybox: hatch your GitHub creature</title>
+<meta name="description" content="Type a GitHub name and get a trading card with a creature of its own, plus a dozen more toys made from real activity. Free and open source.">
+<link rel="canonical" href="https://adabana-saki.github.io/commit-toybox/">
+<meta property="og:title" content="Hatch your GitHub creature">
+<meta property="og:description" content="Every GitHub name hatches its own creature. See yours as a trading card.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adabana-saki.github.io/commit-toybox/">
+<meta property="og:image" content="https://adabana-saki.github.io/commit-toybox/site/social.png">
+<meta property="og:image:alt" content="Three trading cards, each with a small round creature">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="bar"><a class="mark" href="./">commit-toybox</a><nav><button id="lang" type="button" lang="ja">日本語</button><a href="https://github.com/adabana-saki/commit-toybox" data-t="star">Star on GitHub</a></nav></header>
+<main>
+  <section class="top">
+    <div><h1 data-t="h1">Hatch your GitHub creature</h1>
+    <p class="lead" data-t="lead">Every name hatches its own. Type yours to get a trading card, and a box of toys made from what you really did this year.</p>
+    <form id="ask"><label><span data-t="label">GitHub name</span><span class="field"><i aria-hidden="true">github.com/</i><input id="user" name="user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39" placeholder="octocat" required></span></label><button type="submit" data-t="go">Hatch it</button></form>
+    <p id="note" role="status"></p></div>
+  </section>
+  <figure><img id="stage" src="gallery/card.svg" width="1000" height="500" alt="Three sample trading cards"><figcaption id="about"></figcaption></figure>
+  <p class="row" id="acts" hidden><button id="png" class="btn" type="button" data-t="png">Save as PNG</button><button id="share" class="btn quiet" type="button" data-t="share">Copy a link to this</button></p>
+  <h2 data-t="box">What is in the box</h2>
+  <div id="toys"></div>
+  <section id="use" hidden>
+    <h2 data-t="put">Put it on your profile</h2>
+    <ol>
+      <li><div><b data-t="s1">Add the workflow</b><p id="s1t"></p></div><a id="add" class="btn" target="_blank" rel="noopener"></a><button id="again" class="btn quiet" type="button" data-t="again" hidden>Check again</button></li>
+      <li><div><b data-t="s2">Paste this into your README</b><pre id="code"></pre></div><button id="copy" class="btn" type="button" data-t="copy">Copy</button></li>
+    </ol>
+  </section>
+  <h2 data-t="play">Toys for your visitors</h2>
+  <p class="lead" data-t="playt">On a profile, people can also play reversi against the machine, paint a shared picture one square a day, and get lost in a maze of lying signs. Try them on the author's profile.</p>
+  <div class="games" id="games"></div>
+</main>
+<footer><p data-t="foot">The name is sent to GitHub and to github-contributions-api.jogruber.de, a public service that reads public contribution counts, and to nobody else. Everything is drawn in your browser.</p></footer>
+<script type="module" src="site/app.mjs"></script>
+</body>
+</html>

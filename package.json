@@ -1,0 +1,10 @@
+{
+  "name": "commit-toybox",
+  "version": "1.0.0",
+  "description": "Trading cards, a pocket pet, a trap maze, reversi and more for your GitHub profile, all made from your real activity",
+  "type": "module",
+  "scripts": { "test": "node --test test/*.test.mjs", "gallery": "node scripts/gallery.mjs" },
+  "engines": { "node": ">=20" },
+  "keywords": ["github-profile", "profile-readme", "github-action", "trading-card", "svg", "games"],
+  "license": "MIT"
+}
