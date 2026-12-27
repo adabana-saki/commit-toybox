@@ -127,12 +127,12 @@ A move is an issue with a title such as `toybox: reversi d3`. The link fills it 
 
 ### In other repositories
 
-**Reviews in character.** Each new pull request gets a court judgment, a haiku or live match commentary. It reads the title and the list of files, never the code, and decides nothing.
+**Reviews in character.** Each new pull request gets a court judgment, a haiku or live match commentary. It reads the title and the list of files, never the code, and decides nothing. On pull requests from forks, where GitHub allows no comments, the review appears on the page of the workflow run.
 
 ```yaml
 name: toybox review
 on:
-  pull_request_target: { types: [opened] }
+  pull_request: { types: [opened, reopened] }
 permissions:
   pull-requests: write
 jobs:

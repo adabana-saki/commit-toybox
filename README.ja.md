@@ -121,12 +121,12 @@ jobs:
 
 ### 他のリポジトリで使う
 
-**PRに講評が付く。** 新しいプルリクエストに、判決文・俳句・実況のどれかが付きます。読むのは題名とファイル名だけで、合否は決めません。
+**PRに講評が付く。** 新しいプルリクエストに、判決文・俳句・実況のどれかが付きます。読むのは題名とファイル名だけで、合否は決めません。フォークからのPRにはコメントできない決まりなので、講評は実行結果のページに出ます。
 
 ```yaml
 name: toybox review
 on:
-  pull_request_target: { types: [opened] }
+  pull_request: { types: [opened, reopened] }
 permissions:
   pull-requests: write
 jobs:

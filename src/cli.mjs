@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** What to do depends on why the workflow is running: a move, a pull request, a finished build, or the daily redraw. */
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pictures, table, speak } from './box.mjs';
 import { gather, rest } from './github.mjs';
@@ -33,7 +33,9 @@ async function onPull() {
   const p = event.pull_request, seen = await rest(token, 'GET', `/repos/${repo}/issues/${p.number}/comments?per_page=100`); if (seen.some((c) => c.body?.includes('<!-- commit-toybox -->'))) return console.log('already reviewed');
   const files = (await rest(token, 'GET', `/repos/${repo}/pulls/${p.number}/files?per_page=100`)).map((f) => f.filename);
   const { body } = review({ number: p.number, title: p.title, user: p.user.login, additions: p.additions ?? 0, deletions: p.deletions ?? 0, files }, L);
-  await rest(token, 'POST', `/repos/${repo}/issues/${p.number}/comments`, { body: body + '\n\n<!-- commit-toybox -->' });
+  // On a pull request from a fork GitHub gives us a read-only token, so the review goes on the page of the run.
+  try { await rest(token, 'POST', `/repos/${repo}/issues/${p.number}/comments`, { body: body + '\n\n<!-- commit-toybox -->' }); }
+  catch (err) { if (!/ 403 /.test(err.message)) throw err; if (e.GITHUB_STEP_SUMMARY) appendFileSync(e.GITHUB_STEP_SUMMARY, body + '\n'); console.log(body); }
 }
 async function main() {
   const today = local(new Date().toISOString(), tz).date;
