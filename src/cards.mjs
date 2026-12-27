@@ -2,7 +2,7 @@
 import { Pic, N, box, dot, path, times, rng, width } from './draw.mjs';
 import { creature } from './creature.mjs';
 
-const W = 600, H = 300, PAD = 32, DAY = 864e5;
+const W = 600, H = 300, PAD = 32, DAY = 864e5, JP = /[^\u0000-\u024f\u2010-\u2027…×]/;
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), pct = (v) => `${Math.round(v * 100)}%`;
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ago = (iso, now, L) => { const d = Math.max(0, (Date.parse(now) - Date.parse(iso)) / DAY), k = Math.floor; return d < 1 ? L('today', '今日') : d < 30 ? L(`${k(d)}d ago`, `${k(d)}日前`) : d < 365 ? L(`${k(d / 30)}mo ago`, `${k(d / 30)}か月前`) : L(`${k(d / 365)}y ago`, `${k(d / 365)}年前`); };
@@ -70,7 +70,7 @@ function shares({ t, T, bar, w }, items) {
   items.forEach(([, v], i) => { const s = bw * v; out += bar(x, 84, Math.max(1, s - 3), 20, T.pal[i % T.pal.length]); x += s; });
   return out + items.map(([n, v], i) => { const lx = PAD + (i % 2) * col, ly = 146 + Math.floor(i / 2) * 36; return dot(lx + 7, ly - 5, 6, T.pal[i % T.pal.length], T.id === 'pop' ? 'stroke="#151515" stroke-width="2"' : '') + t(lx + 22, ly, 15, n, { max: col - 90 }) + t(lx + col - 22, ly, 14, pct(v), { f: T.sub, a: 'end' }); }).join('');
 }
-const top = (pairs, n, other = '…') => { const all = pairs.reduce((a, [, v]) => a + v, 0) || 1, s = [...pairs].sort((a, b) => b[1] - a[1]), head = s.slice(0, n).map(([k, v]) => [k, v / all]), rest = s.slice(n).reduce((a, [, v]) => a + v, 0) / all; return rest > 0.004 ? [...head, [other, rest]] : head; };
+const top = (pairs, n, other = '…') => { const all = pairs.reduce((a, [, v]) => a + v, 0) || 1, s = pairs.filter(([k]) => k !== other).sort((a, b) => b[1] - a[1]), head = s.slice(0, n).map(([k, v]) => [k, v / all]), rest = 1 - head.reduce((a, [, v]) => a + v, 0); return rest > 0.004 ? [...head, [other, rest]] : head; };
 const weekly = (D, repo, n) => { const out = Array(n).fill(0), now = Date.parse(D.now); for (const c of D.commits) if (c.repo === repo) { const i = Math.floor((now - Date.parse(c.at)) / (7 * DAY)); if (i >= 0 && i < n) out[n - 1 - i]++; } return out; };
 const spark = (v, x, y, w, h, T) => { const max = Math.max(...v); if (!max) return path(`M${N(x)} ${N(y + h)}h${N(w)}`, 'none', T.dim, 2); const pts = v.map((c, i) => `${N(x + (i * w) / (v.length - 1))} ${N(y + h - (h * c) / max)}`); return path('M' + pts.join('L'), 'none', T.a, 2.2, 'stroke-linejoin="round" stroke-linecap="round"') + dot(...pts.at(-1).split(' '), 3, T.a); };
 const mine = (D) => D.repos.filter((r) => r.name.toLowerCase() !== D.user.toLowerCase());
@@ -86,21 +86,21 @@ export const CARDS = [
   { id: 'hero', w: 1200, nouser: true, name: ['Header', 'ヘッダー'], note: ['Your name, a line of your own and four real numbers.', '名前とひとこと、本物の数字を4つ。'],
     draw({ D, T, L, t, w, opt }) {
       const tile = T.tile ?? ((x, y, tw, th) => box(x, y, tw, th, T.panel, Math.min(T.r, 12), T.id === 'paper' ? '' : `stroke="${T.line}" stroke-width="1"`)), facts = [[fmt(D.total), L('contributions', 'コントリビューション')], [D.repos.length, L('public repositories', '公開リポジトリ')], [D.streak, L('day streak', '日連続')], [D.mix[0]?.[0] ?? '-', L('top language', '主な言語')]];
-      return t(64, 152, 74, opt.name || D.user, { font: T.fd, max: T.id === 'kawaii' ? 560 : 640 }) + t(66, 198, 20, opt.tagline || L('Made from real activity, redrawn every day.', '本物の活動から、毎日描き直しています。'), { f: T.sub, max: 620 }) + t(66, 240, 15, `github.com/${D.user}`, { f: T.id === 'paper' || T.id === 'sumi' ? T.b : T.a, font: T.fb, max: 620 })
+      return t(64, 152, 74, opt.name || D.user, { font: T.fd, max: T.id === 'kawaii' ? 560 : 640 }) + ((s) => t(66, 198, Math.max(13, Math.min(20, (20 * 620) / Math.max(1, width(s, 20, JP.test(s) ? T.fj ?? 'sans' : T.fb)))), s, { f: T.sub, max: 620 }))(opt.tagline || L('Made from real activity, redrawn every day.', '本物の活動から、毎日描き直しています。')) + t(66, 240, 15, `github.com/${D.user}`, { f: T.id === 'paper' || T.id === 'sumi' ? T.b : T.a, font: T.fb, max: 620 })
         + facts.map(([v, l], i) => { const x = 772 + (i % 2) * 196, y = 44 + Math.floor(i / 2) * 110; return tile(x, y, 180, 94) + t(x + 18, y + 48, Math.min(30, (30 * 144) / Math.max(1, width(String(v), 30, T.fd))), v, { font: T.fd }) + t(x + 18, y + 74, 12, l, { f: T.sub, max: 146 }); }).join('');
     } },
   { id: 'year', name: ['The year', 'この1年'], note: ['Twelve months side by side.', '12か月を並べて。'],
     draw({ D, T, L, t, bar, title, w }) {
       const ms = D.months.slice(-12), max = Math.max(1, ...ms.map((m) => m.count)), best = ms.reduce((a, m) => (m.count > a.count ? m : a), ms[0]), bw = (w - PAD * 2) / ms.length, n = fmt(D.total);
       return title(L('The year', 'この1年')) + t(PAD, 110, 44, n, { font: T.fd }) + t(PAD + width(n, 44, T.fd) + 12, 110, 13, L('contributions', 'コントリビューション'), { f: T.sub }) + t(w - PAD, 110, 13, L(`best: ${MONTH[best.m - 1]} · ${fmt(best.count)}`, `最多は${best.m}月 · ${fmt(best.count)}`), { f: T.sub, a: 'end' })
-        + ms.map((m, i) => { const bh = Math.max(m.count ? 3 : 0, (104 * m.count) / max); return bar(PAD + i * bw + 6, 250 - bh, bw - 12, bh, m === best ? T.a : T.dim) + t(PAD + i * bw + bw / 2, 273, 11, 'JFMAMJJASOND'[m.m - 1], { f: m === best ? T.ink : T.sub, a: 'middle' }); }).join('');
+        + ms.map((m, i) => { const bh = Math.max(m.count ? 3 : 0, 104 * Math.sqrt(m.count / max)); return bar(PAD + i * bw + 6, 250 - bh, bw - 12, bh, m === best ? T.a : T.dim) + t(PAD + i * bw + bw / 2, 273, 11, 'JFMAMJJASOND'[m.m - 1], { f: m === best ? T.ink : T.sub, a: 'middle' }); }).join('');
     } },
   { id: 'rhythm', name: ['Daily rhythm', '1日のリズム'], note: ['Which hours you really work.', '本当に動いている時間帯。'],
     draw(c) {
       const { D, T, L, t, bar, title, w } = c; if (!D.acts) return title(L('Daily rhythm', '1日のリズム')) + empty(c);
       const max = Math.max(...D.hours), bw = (w - PAD * 2) / 24, peak = `${String(D.peak).padStart(2, '0')}:00`;
       return title(L('Daily rhythm', '1日のリズム')) + t(PAD, 110, 44, peak, { font: T.fd }) + t(PAD + width(peak, 44, T.fd) + 12, 110, 13, L('is the busiest hour', 'がいちばん動く時間'), { f: T.sub }) + t(w - PAD, 110, 13, L(`night ${pct(D.night)} · weekend ${pct(D.weekend)}`, `深夜 ${pct(D.night)} · 土日 ${pct(D.weekend)}`), { f: T.sub, a: 'end' })
-        + D.hours.map((v, i) => { const bh = Math.max(v ? 3 : 0, (100 * v) / max); return bar(PAD + i * bw + 3, 250 - bh, bw - 6, bh, i === D.peak ? T.a : T.dim) + (i % 6 ? '' : t(PAD + i * bw + 3, 273, 11, String(i).padStart(2, '0'), { f: T.sub })); }).join('');
+        + D.hours.map((v, i) => { const bh = Math.max(v ? 3 : 0, 100 * Math.sqrt(v / max)); return bar(PAD + i * bw + 3, 250 - bh, bw - 6, bh, i === D.peak ? T.a : T.dim) + (i % 6 ? '' : t(PAD + i * bw + 3, 273, 11, String(i).padStart(2, '0'), { f: T.sub })); }).join('');
     } },
   { id: 'langs', name: ['Languages', '使っている言語'], note: ['By the size of the code, across your public work.', '公開しているコードの量で。'],
     draw(c) { const { D, L, title } = c; return title(L('Languages', '使っている言語')) + (D.mix.length ? shares(c, top(D.mix, 5, L('Other', 'その他'))) : empty(c)); } },
@@ -141,18 +141,18 @@ export const CARDS = [
         + path('M' + s.map((q, i) => pt(i, Math.max(0.04, q[2] / 100)).map(N).join(' ')).join('L') + 'Z', T.a, T.a, 2.2, 'fill-opacity=".22" stroke-linejoin="round"') + s.map((q, i) => dot(...pt(i, Math.max(0.04, q[2] / 100)), 3.6, T.a) + t(...pt(i, 1.17).map((v, j) => v + (j ? 4 : 0)), 11, i + 1, { f: T.sub, a: 'middle' })).join('')
         + s.map((q, i) => { const y = 96 + i * 37; return t(340, y, 12.5, `${i + 1}  ${L(q[0], q[1])}`, { f: T.sub }) + t(w - PAD, y, 13, q[2], { a: 'end' }) + box(340, y + 8, w - PAD - 340, 6, T.dim, 0) + bar(340, y + 8, Math.max(2, ((w - PAD - 340) * q[2]) / 100), 6, T.a); }).join('');
     } },
-  { id: 'spotlight', name: ['Spotlight', 'いちばん熱いプロジェクト'], note: ['A close look at the project you touched last.', '最後に触ったプロジェクトを、近くから。'],
+  { id: 'spotlight', name: ['Spotlight', 'いちばん熱いプロジェクト'], note: ['A close look at the project you worked on most this month.', 'この1か月でいちばん手を入れたプロジェクトを、近くから。'],
     draw(c) {
-      const { D, T, L, t, bar, title, w } = c, r = mine(D)[0], head = title(L('Spotlight', 'いちばん熱いプロジェクト')); if (!r) return head + empty(c);
+      const { D, T, L, t, bar, title, w } = c, since = Date.parse(D.now) - 30 * DAY, heat = (q) => D.commits.filter((k) => k.repo === q.name && Date.parse(k.at) >= since).length, r = mine(D).map((q) => [q, heat(q)]).sort((a, b) => b[1] - a[1])[0]?.[0], head = title(L('Spotlight', 'いちばん熱いプロジェクト')); if (!r) return head + empty(c);
       const facts = [[span((Date.parse(D.now) - Date.parse(r.created)) / DAY, L), L('old', '経過')], [r.commits != null ? fmt(r.commits) : `${D.commits.filter((q) => q.repo === r.name).length}+`, L('commits', 'コミット')], [fmt(r.stars), L('stars', 'スター')], [ago(r.pushed, D.now, L), L('last push', '最後のプッシュ')]], mix = r.langs?.length ? top(r.langs, 3) : r.lang ? [[r.lang, 1]] : []; let x = PAD;
       return head + t(PAD, 106, 32, r.name, { font: T.fd, max: w - PAD * 2 }) + (r.desc ? t(PAD, 132, 12.5, r.desc, { f: T.sub, max: w - PAD * 2 }) : '') + facts.map(([v, l], i) => t(PAD + i * 136, 184, 21, v, { max: 124 }) + t(PAD + i * 136, 204, 11, l, { f: T.sub, up: true })).join('')
-        + mix.map(([, v], i) => { const s = (w - PAD * 2) * v, o = bar(x, 228, Math.max(1, s - 3), 10, T.pal[i % T.pal.length]); x += s; return o; }).join('') + mix.map(([n, v], i) => dot(PAD + 6 + i * 180, 265, 5, T.pal[i % T.pal.length]) + t(PAD + 18 + i * 180, 270, 12, `${n} ${pct(v)}`, { f: T.sub, max: 150 })).join('');
+        + mix.map(([, v], i) => { const s = (w - PAD * 2) * v, o = bar(x, 228, Math.max(1, s - 3), 10, T.pal[i % T.pal.length]); x += s; return o; }).join('') + mix.slice(0, 3).map(([n, v], i) => dot(PAD + 6 + i * 180, 265, 5, T.pal[i % T.pal.length]) + t(PAD + 18 + i * 180, 270, 12, `${n} ${pct(v)}`, { f: T.sub, max: 150 })).join('');
     } },
   { id: 'shipped', name: ['Lineup', 'ラインナップ'], note: ['What is live and what is still being built. Written by you, or read from your repositories.', '公開中のものと、まだ作っているもの。自分で書くか、リポジトリから自動で。'],
     draw(c) {
       const { D, T, L, t, title, w } = c, list = (D.metro?.lines?.flatMap((l) => l.stations ?? []) ?? mine(D).map((r) => ({ name: r.name, status: r.archived ? 'closed' : r.idle < 30 ? 'open' : r.idle < 365 ? 'slow' : 'closed' }))).slice(0, 10), head = title(L('Lineup', 'ラインナップ')), col = (w - PAD * 2) / 2; if (!list.length) return head + empty(c);
       const live = D.metro ? 'open' : null, S = (s) => (STATUS[s] ?? STATUS.building);
-      return head + list.map((q, i) => { const x = PAD + (i % 2) * col, y = 96 + Math.floor(i / 2) * 40, [k, en, ja] = !live && q.status === 'open' ? ['a', 'ACTIVE', '活動中'] : S(q.status), col2 = k === 'a' && (T.id === 'paper' || T.id === 'sumi') ? T.b : T[k] === T.dim ? T.sub : T[k]; return dot(x + 6, y - 5, 5, col2) + t(x + 20, y, 14.5, q.name, { max: col - 118 }) + t(x + col - 16, y - 1, 10, L(en, ja), { f: col2, a: 'end' }); }).join('');
+      return head + list.map((q, i) => { const x = PAD + (i % 2) * col, y = 96 + Math.floor(i / 2) * 40, [k, en, ja] = !live && q.status === 'open' ? ['a', 'ACTIVE', '活動中'] : S(q.status), col2 = k === 'a' && (T.id === 'paper' || T.id === 'sumi') ? T.b : T[k] === T.dim ? T.sub : T[k]; return dot(x + 6, y - 5, 5, col2) + t(x + 20, y, 14.5, q.name, { max: col - 118 }) + t(x + col - 16, y - 1, L(10, 11.5), L(en, ja), { f: col2, a: 'end' }); }).join('');
     } },
   { id: 'now', name: ['Latest commit', '最新のコミット'], note: ['The last thing you pushed, in your own words.', '最後にプッシュしたものを、自分の言葉で。'],
     draw(c) {
@@ -162,7 +162,6 @@ export const CARDS = [
     } },
 ];
 
-const JP = /[^\u0000-\u024f\u2010-\u2027…×]/;
 /** One card in one style. */
 export function drawCard(card, style, D, L, opt = {}) {
   const T = STYLES.find((s) => s.id === style), C = CARDS.find((q) => q.id === card); if (!T || !C) throw new Error(`there is no card "${card}" in style "${style}"`);
