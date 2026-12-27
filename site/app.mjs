@@ -23,7 +23,7 @@ function show() {
 }
 function build() {
   const L = speak(lang), old = blobs; blobs = []; document.documentElement.lang = lang; for (const e of document.querySelectorAll('[data-t]')) e.textContent = w()[e.dataset.t]; $('lang').textContent = lang === 'ja' ? 'English' : '日本語'; $('lang').lang = lang === 'ja' ? 'en' : 'ja';
-  if (raw) { const out = pictures(digest(raw), lang, raw.now.slice(0, 10)); files = Object.fromEntries(ids.map((i) => [i, out[i + '.svg']])); }
+  if (raw) { const out = pictures(digest(raw), lang, raw.today); files = Object.fromEntries(ids.map((i) => [i, out[i + '.svg']])); }
   $('toys').replaceChildren(...PICTURES.map((t) => { const b = document.createElement('button'), i = new Image(), s = document.createElement('span'); b.type = 'button'; b.dataset.id = t.id; i.loading = 'lazy'; i.alt = ''; i.width = 1000; i.height = 500; i.src = src(t.id, true); s.textContent = L(...t.name); b.append(i, s); b.onclick = () => { picked = t.id; link(); show(); $('stage').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }; return b; }));
   $('games').replaceChildren(...[['reversi', 'Reversi', 'リバーシ'], ['canvas', 'Paint with us', 'みんなの絵'], ['maze', 'Trap maze', 'この先ワナあり'], ['letter', 'Old letter of the day', '今日のくずし字']].map(([id, ...n]) => { const a = document.createElement('a'), i = new Image(), s = document.createElement('span'); a.href = `https://github.com/${OWNER}/${OWNER}/blob/toybox/${id}.md`; i.loading = 'lazy'; i.alt = ''; i.width = 1000; i.height = 500; i.src = `gallery/${lang === 'ja' ? 'ja/' : ''}${id}.svg`; s.textContent = L(...n); a.append(i, s); return a; }));
   show(); setTimeout(() => old.forEach((u) => URL.revokeObjectURL(u)), 4000);
@@ -42,7 +42,7 @@ async function make(name) {
     const own = (repos ?? []).filter((r) => !r.fork && !r.private), real = own[0]?.owner.login ?? name, commits = [];
     await Promise.all(own.slice(0, 3).map(async (r) => { try { for (const c of await gh(`/repos/${real}/${r.name}/commits?author=${real}&per_page=40`)) commits.push({ message: c.commit.message.split('\n')[0], at: c.commit.author.date, repo: r.name }); } catch { /* an empty repository, or the hourly limit */ } }));
     commits.sort((a, b) => (a.at < b.at ? 1 : -1)); const iso = new Date().toISOString();
-    raw = { user: real, now: `${local(iso, TZ).date}T${iso.slice(11)}`, days: days.map((d) => ({ date: d.date, count: d.count })), repos: own.map((r) => ({ name: r.name, lang: r.language, stars: r.stargazers_count, pushed: r.pushed_at, created: r.created_at, size: r.size, archived: r.archived })), ...habits(commits, TZ), commit: commits[0] ?? null };
+    raw = { user: real, now: iso, today: local(iso, TZ).date, days: days.map((d) => ({ date: d.date, count: d.count })), repos: own.map((r) => ({ name: r.name, lang: r.language, stars: r.stargazers_count, pushed: r.pushed_at, created: r.created_at, size: r.size, archived: r.archived })), ...habits(commits, TZ), commit: commits[0] ?? null };
     user = real; branch = home; $('note').textContent = repos === null ? w().limit : ''; link(); build();
   } catch (e) { console.warn(e); $('note').textContent = w().down; } finally { go.disabled = false; }
 }

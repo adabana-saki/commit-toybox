@@ -25,5 +25,5 @@ export async function gather(user, token, tz = 'UTC', metro = null) {
     hot.forEach((r, i) => { for (const e of more[`s${i}`]?.stargazers?.edges ?? []) if (e.node.login !== u.login) stars.push({ who: e.node.login, repo: r.name, at: e.starredAt }); });
   }
   const newest = (a) => [...a].sort((x, y) => (x.at < y.at ? 1 : -1)), readme = u.readme && !u.readme.isPrivate ? u.readme.object?.text ?? null : null, now = new Date().toISOString();
-  return digest({ user: u.login, now: `${local(now, tz).date}T${now.slice(11)}`, days: u.contributionsCollection.contributionCalendar.weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))), repos, ...habits(commits, tz), commit: newest(commits)[0] ?? null, star: newest(stars)[0] ?? null, readmeImages: readme == null ? null : (readme.match(/<img\b|!\[/g) ?? []).length, metro });
+  return digest({ user: u.login, now, today: local(now, tz).date, days: u.contributionsCollection.contributionCalendar.weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))), repos, ...habits(commits, tz), commit: newest(commits)[0] ?? null, star: newest(stars)[0] ?? null, readmeImages: readme == null ? null : (readme.match(/<img\b|!\[/g) ?? []).length, metro });
 }

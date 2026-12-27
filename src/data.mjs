@@ -15,7 +15,7 @@ export function digest(raw) {
   const hours = raw.hours ?? Array(24).fill(0), acts = hours.reduce((a, b) => a + b, 0), langs = {};
   for (const r of repos) if (r.lang) langs[r.lang] = (langs[r.lang] ?? 0) + 1;
   const messages = raw.messages ?? [];
-  return { user: raw.user, now, days, total, best, longest, streak, silence, months, weekend, repos, hours, acts, night: acts ? hours.slice(0, 5).reduce((a, b) => a + b, 0) / acts : 0, peak: acts ? hours.indexOf(Math.max(...hours)) : null,
+  return { user: raw.user, now, today: raw.today ?? now.slice(0, 10), days, total, best, longest, streak, silence, months, weekend, repos, hours, acts, night: acts ? hours.slice(0, 5).reduce((a, b) => a + b, 0) / acts : 0, peak: acts ? hours.indexOf(Math.max(...hours)) : null,
     langs: Object.entries(langs).sort((a, b) => b[1] - a[1]).map(([l]) => l), stars: repos.reduce((a, r) => a + r.stars, 0), commit: raw.commit ?? null, star: raw.star ?? null, bedtime: raw.bedtime ?? null, messages, readmeImages: raw.readmeImages ?? null, active: days.filter((d) => d.count).length, metro: raw.metro ?? null };
 }
 /** Hour of day and calendar day where the user lives. */
@@ -23,10 +23,10 @@ export function local(iso, tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso)).map((q) => [q.type, q.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, minute: +p.minute };
 }
-/** The start of the last gap of five hours or more is a fair guess at bedtime. */
+/** The start of the last gap of five hours or more, if it begins at night, is a fair guess at bedtime. */
 export function guessBedtime(times, tz) {
   const t = [...times].sort().reverse();
-  for (let i = 1; i < t.length; i++) { const gap = (Date.parse(t[i - 1]) - Date.parse(t[i])) / 36e5; if (gap >= 5 && gap <= 16) { const l = local(t[i], tz); return `${String(l.hour).padStart(2, '0')}:${String(l.minute).padStart(2, '0')}`; } }
+  for (let i = 1; i < t.length; i++) { const gap = (Date.parse(t[i - 1]) - Date.parse(t[i])) / 36e5; const l = local(t[i], tz); if (gap >= 5 && gap <= 16 && (l.hour >= 20 || l.hour < 9)) return `${String(l.hour).padStart(2, '0')}:${String(l.minute).padStart(2, '0')}`; }
   return null;
 }
 export const RISKY = /\b(fix|fixes|fixed|revert|oops|typo|hotfix|bug)\b|修正|直し|戻す/i;
