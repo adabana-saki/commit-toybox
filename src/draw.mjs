@@ -6,7 +6,7 @@ export async function loadJson(name) {
   return JSON.parse(await readFile(url, 'utf8'));
 }
 const FONTS = {};
-await Promise.all(['sans', 'bold', 'dot', 'serif', 'mono', 'brush', 'old'].map(async (f) => { FONTS[f] = await loadJson(`fonts/${f}.json`); }));
+await Promise.all(['sans', 'bold', 'dot', 'serif', 'mono', 'brush', 'old', 'round', 'tech'].map(async (f) => { FONTS[f] = await loadJson(`fonts/${f}.json`); }));
 
 export const N = (v) => { const r = Math.round(v * 10) / 10; return Object.is(r, -0) ? 0 : r; };
 export const times = (k, f) => Array.from({ length: Math.max(0, k) }, (_, i) => f(i)).join('');

@@ -7,6 +7,9 @@ inputs:
   lang: { description: 'en or ja', default: en }
   timezone: { description: 'Where you live, such as Asia/Tokyo. Used for late nights and for the start of a new day', default: UTC }
   metro: { description: Path to a JSON file that describes your own metro map, default: .github/metro.json }
+  styles: { description: 'Styles for the analysis cards: all, none, or a list such as "neon, kawaii". Styles: neon, kawaii, pixel, sumi, blueprint, terminal, paper, midnight, pop', default: all }
+  name: { description: Name shown on the header card. Defaults to the login, default: '' }
+  tagline: { description: One line of your own under the name on the header card, default: '' }
   hide: { description: 'Repositories to leave out of every picture, separated by commas', default: '' }
   branch: { description: Branch that holds the toybox. It is replaced on every run, default: toybox }
   token: { description: Token used to read public activity and answer players, default: '${{ github.token }}' }
@@ -27,6 +30,9 @@ runs:
         TOYBOX_TIMEZONE: ${{ inputs.timezone }}
         TOYBOX_METRO: ${{ inputs.metro }}
         TOYBOX_HIDE: ${{ inputs.hide }}
+        TOYBOX_STYLES: ${{ inputs.styles }}
+        TOYBOX_NAME: ${{ inputs.name }}
+        TOYBOX_TAGLINE: ${{ inputs.tagline }}
         TOYBOX_BRANCH: ${{ inputs.branch }}
         TOYBOX_OUT: ${{ runner.temp }}/toybox
         ACTION_DIR: ${{ github.action_path }}

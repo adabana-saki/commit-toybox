@@ -60,6 +60,31 @@
 </tr>
 </table>
 
+## 分析カード、9つの路線
+
+1年の活動とプロジェクトを分析する13枚のカードです。ヘッダー、この1年、1日のリズム、言語、この30日の力の入れ先、動いているプロジェクト、プロジェクトの寿命、連続記録、コミットの中身、1年のかたち（5つの点数）、いちばん熱いプロジェクト、ラインナップ、最新のコミット。どのカードも全部の路線で出るので、数字はそのままに、かっこよくも、かわいくも、レトロにも、静かにもできます。
+
+<img src="gallery/ja/cards/neon/hero.svg" width="100%" alt="ネオンのヘッダー">
+
+<table>
+<tr><td width="33%" align="center"><img src="gallery/ja/cards/neon/year.svg" alt="neon"><br><code>neon</code></td><td width="33%" align="center"><img src="gallery/ja/cards/kawaii/rhythm.svg" alt="kawaii"><br><code>kawaii</code></td><td width="33%" align="center"><img src="gallery/ja/cards/pixel/langs.svg" alt="pixel"><br><code>pixel</code></td></tr>
+<tr><td width="33%" align="center"><img src="gallery/ja/cards/sumi/focus.svg" alt="sumi"><br><code>sumi</code></td><td width="33%" align="center"><img src="gallery/ja/cards/blueprint/projects.svg" alt="blueprint"><br><code>blueprint</code></td><td width="33%" align="center"><img src="gallery/ja/cards/terminal/lifespan.svg" alt="terminal"><br><code>terminal</code></td></tr>
+<tr><td width="33%" align="center"><img src="gallery/ja/cards/paper/streak.svg" alt="paper"><br><code>paper</code></td><td width="33%" align="center"><img src="gallery/ja/cards/midnight/radar.svg" alt="midnight"><br><code>midnight</code></td><td width="33%" align="center"><img src="gallery/ja/cards/pop/spotlight.svg" alt="pop"><br><code>pop</code></td></tr>
+</table>
+
+<img src="gallery/ja/cards/kawaii/hero.svg" width="100%" alt="かわいいヘッダー">
+
+同じワークフローが、`toybox` ブランチの `cards/<路線>/<カード>.svg` に描きます。[お試しページ](https://adabana-saki.github.io/commit-toybox/?lang=ja)で路線を選んでコピーするか、自分で書きます。
+
+```markdown
+![](https://raw.githubusercontent.com/YOU/YOU/toybox/cards/neon/hero.svg)
+<img src="https://raw.githubusercontent.com/YOU/YOU/toybox/cards/neon/year.svg" width="49%"> <img src="https://raw.githubusercontent.com/YOU/YOU/toybox/cards/neon/rhythm.svg" width="49%">
+```
+
+カード：`hero` `year` `rhythm` `langs` `focus` `projects` `lifespan` `streak` `habits` `radar` `spotlight` `shipped` `now`。路線：`neon` `kawaii` `pixel` `sumi` `blueprint` `terminal` `paper` `midnight` `pop`。`shipped` は路線図のファイルに書いたものを並べるので、非公開のリポジトリやGitHubの外にある作品も載せられます。
+
+`with:` に書ける設定：`styles`（`all`、`none`、または `neon, kawaii` のように。初期値は全部）、`name`（ヘッダーに出す名前）、`tagline`（名前の下のひとこと）。
+
 ## プロフィールに置く
 
 [お試しページ](https://adabana-saki.github.io/commit-toybox/)が、下の2つを自動で用意します。手で置く場合はこちらです。

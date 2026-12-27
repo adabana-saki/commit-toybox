@@ -2,7 +2,7 @@
 
 # commit-toybox
 
-**Every GitHub name hatches its own creature.** commit-toybox turns your real activity into trading cards, a pocket pet, a weather chart and a dozen more toys for your profile, and your visitors can play too.
+**Every GitHub name hatches its own creature.** commit-toybox turns your real activity into trading cards, a pocket pet, a dozen more toys, and analysis cards in nine styles from neon to kawaii. Your visitors can play too.
 
 **[Hatch yours →](https://adabana-saki.github.io/commit-toybox/)** No install, no sign-in.
 
@@ -60,6 +60,29 @@ These are live on [the author's profile](https://github.com/adabana-saki/adabana
 </tr>
 </table>
 
+## Analysis cards, in nine styles
+
+Thirteen cards about your year and your projects: a header, the year, your daily rhythm, languages, where the last thirty days went, active projects, project lifespans, streak, commit habits, a five-point shape of the year, a spotlight on one project, your lineup and your latest commit. Every card comes in every style, so a profile can be cool, cute, retro or quiet without changing a number.
+
+<img src="gallery/cards/neon/hero.svg" width="100%" alt="Header card in the neon style">
+
+<table>
+<tr><td width="33%" align="center"><img src="gallery/cards/neon/year.svg" alt="neon"><br><code>neon</code></td><td width="33%" align="center"><img src="gallery/cards/kawaii/rhythm.svg" alt="kawaii"><br><code>kawaii</code></td><td width="33%" align="center"><img src="gallery/cards/pixel/langs.svg" alt="pixel"><br><code>pixel</code></td></tr>
+<tr><td width="33%" align="center"><img src="gallery/cards/sumi/focus.svg" alt="sumi"><br><code>sumi</code></td><td width="33%" align="center"><img src="gallery/cards/blueprint/projects.svg" alt="blueprint"><br><code>blueprint</code></td><td width="33%" align="center"><img src="gallery/cards/terminal/lifespan.svg" alt="terminal"><br><code>terminal</code></td></tr>
+<tr><td width="33%" align="center"><img src="gallery/cards/paper/streak.svg" alt="paper"><br><code>paper</code></td><td width="33%" align="center"><img src="gallery/cards/midnight/radar.svg" alt="midnight"><br><code>midnight</code></td><td width="33%" align="center"><img src="gallery/cards/pop/spotlight.svg" alt="pop"><br><code>pop</code></td></tr>
+</table>
+
+<img src="gallery/cards/kawaii/hero.svg" width="100%" alt="Header card in the kawaii style">
+
+They are drawn by the same workflow, into `cards/<style>/<card>.svg` on the `toybox` branch. Pick a style on the [try-it page](https://adabana-saki.github.io/commit-toybox/) and copy the lines, or write them by hand:
+
+```markdown
+![](https://raw.githubusercontent.com/YOU/YOU/toybox/cards/neon/hero.svg)
+<img src="https://raw.githubusercontent.com/YOU/YOU/toybox/cards/neon/year.svg" width="49%"> <img src="https://raw.githubusercontent.com/YOU/YOU/toybox/cards/neon/rhythm.svg" width="49%">
+```
+
+Cards: `hero` `year` `rhythm` `langs` `focus` `projects` `lifespan` `streak` `habits` `radar` `spotlight` `shipped` `now`. The `shipped` card lists what is in your metro file, so it can show work that lives in private repositories or outside GitHub.
+
 ## Put it on your profile
 
 The [try-it page](https://adabana-saki.github.io/commit-toybox/) fills in both of these for you. By hand:
@@ -102,6 +125,9 @@ Everything lives on a branch called `toybox`: the pictures, the game pages and t
 | `timezone` | `UTC` | Where you live, for late nights and the start of a new day |
 | `user` | repository owner | Whose activity to draw |
 | `metro` | `.github/metro.json` | Your own metro map (see below). Needs `actions/checkout` before this step |
+| `styles` | `all` | Styles for the analysis cards: `all`, `none`, or a list such as `neon, kawaii` |
+| `name` | the login | Name on the header card |
+| `tagline` | | One line of your own under the name on the header card |
 | `hide` | | Repositories to leave out of every picture, separated by commas |
 | `branch` | `toybox` | Where it all goes. **The branch is replaced on every run** |
 
@@ -151,10 +177,10 @@ jobs:
 
 ## Make a toy
 
-A toy is one object with a `draw` function in [`src/toys/pictures.mjs`](src/toys/pictures.mjs). It gets the numbers and gives back an SVG, 1000 by 500. Run `npm test` and `npm run gallery` (Node 20 or newer, nothing to install). Ideas are welcome [as issues](../../issues/new) too.
+A toy is one object with a `draw` function in [`src/toys/pictures.mjs`](src/toys/pictures.mjs). It gets the numbers and gives back an SVG, 1000 by 500. Run `npm test` and `npm run gallery` (Node 20 or newer, nothing to install). A style is one object in [`src/cards.mjs`](src/cards.mjs): colours, lettering, a backdrop and a way to draw a bar. Ideas are welcome [as issues](../../issues/new) too.
 
 If it made you smile, a ⭐ helps other people find it. Its sister project, [commitfolk](https://github.com/adabana-saki/commitfolk), knits and weaves your contribution graph.
 
 ## License
 
-Code: [MIT](LICENSE). The lettering is outlined from Zen Kaku Gothic New, Dela Gothic One, DotGothic16, Shippori Mincho, IBM Plex Mono, Yuji Syuku and Yuji Hentaigana Akebono, under the [SIL Open Font License](licenses).
+Code: [MIT](LICENSE). The lettering is outlined from Zen Kaku Gothic New, Dela Gothic One, DotGothic16, Shippori Mincho, IBM Plex Mono, Zen Maru Gothic, Chakra Petch, Yuji Syuku and Yuji Hentaigana Akebono, under the [SIL Open Font License](licenses).

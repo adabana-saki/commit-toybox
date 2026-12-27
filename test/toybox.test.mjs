@@ -6,6 +6,7 @@ import { digest, guessBedtime, local } from '../src/data.mjs';
 import { newState, newReversi, move, legal, flips, riddle, password, FLOORS } from '../src/toys/games.mjs';
 import { review, options, letterOf, drawWreath } from '../src/toys/more.mjs';
 import { creature } from '../src/creature.mjs';
+import { STYLES, CARDS, cards, pickStyles, drawCard, scores } from '../src/cards.mjs';
 const L = speak('en'), DAY = '2026-12-27', SEED = 'me/me2026-12-27';
 function wellFormed(svg, what) {
   assert.match(svg, /^<svg xmlns=/, what); assert.doesNotMatch(svg, /NaN|undefined|Infinity|\[object|>null</, what); assert.doesNotMatch(svg, /<script|https?:\/\/(?!www\.w3\.org)/, what); const st = [];
@@ -17,7 +18,7 @@ const nasty = sample(); nasty.repos = nasty.repos.map((r, i) => ({ ...r, name: [
 const PEOPLE = { sample: sample(), nothing: bare(() => 0), brandNew: bare(() => 1, 1), oneDay: bare((i) => +(i === 200)), daily: bare(() => 900), nasty, quietStar: sample({ star: { who: 'a', repo: 'b', at: '2025-01-01T00:00:00Z' } }), noGraves: sample({ repos: [] }), metro: sample({ metro: { title: '<b>My map</b>', lines: [{ name: 'A', color: 'red"onload="x', stations: [{ name: 'One', status: 'building', note: 'Soon' }, { name: 'Two', status: 'nope' }] }, { name: 'empty', stations: [] }, { name: 'B', color: '#123456', stations: [{ name: 'Three', status: 'closed' }] }] } }) };
 for (const [who, D] of Object.entries(PEOPLE)) for (const lang of ['en', 'ja']) test(`all pictures for: ${who} (${lang})`, () => { for (const [f, s] of Object.entries(pictures(D, lang, DAY))) if (f.endsWith('.svg')) wellFormed(s, `${who}/${f}`); });
 test('every page of the toybox links to files that exist', () => {
-  for (const lang of ['en', 'ja']) { const files = { ...pictures(sample(), lang, DAY), ...table(newState(), 'me/me', DAY, lang) }; for (const [f, s] of Object.entries(files)) { if (f.endsWith('.svg')) wellFormed(s, f); else for (const m of s.matchAll(/\]\(([^)]+)\)/g)) if (!m[1].startsWith('https://')) assert.ok(files[m[1]], `${f} points to ${m[1]}`); } }
+  for (const lang of ['en', 'ja']) { const files = { ...pictures(sample(), lang, DAY), ...table(newState(), 'me/me', DAY, lang, true) }; assert.match(files['README.md'], /cards\/README\.md/); for (const [f, s] of Object.entries(files)) { if (f.endsWith('.svg')) wellFormed(s, f); else for (const m of s.matchAll(/\]\(([^)]+)\)/g)) if (!m[1].startsWith('https://')) assert.ok(files[f.slice(0, f.lastIndexOf('/') + 1) + m[1]], `${f} points to ${m[1]}`); } }
 });
 test('our own words are all drawn as outlines', () => { for (const lang of ['en', 'ja']) for (const [f, s] of Object.entries({ ...pictures(sample(), lang, DAY), ...table(newState(), 'me/me', DAY, lang) })) if (f.endsWith('.svg')) assert.doesNotMatch(s, /<text/, `${lang}/${f}`); });
 test('reversi: legal moves, flips and answers', () => {
@@ -38,3 +39,14 @@ test('reviews: three voices, safe with any title', () => { const v = new Set(); 
 test('condolences: failed, back again, and all well', () => { const w = { name: 'build <x>', cause: 'Run & fail', age: '3 seconds', who: 'amy', branch: 'main', at: DAY + 'T00:00:00Z', back: false }; for (const lang of ['en', 'ja']) { wellFormed(drawWreath(w, speak(lang)), 'w'); wellFormed(drawWreath({ ...w, back: true }, speak(lang)), 'b'); wellFormed(drawWreath(null, speak(lang)), 'n'); } });
 test('a name always hatches the same creature, whatever the case', () => { assert.equal(creature('Ada', { color: '#ff0000' }), creature('ada', { color: '#ff0000' })); assert.notEqual(creature('ada', { color: '#ff0000' }), creature('adb', { color: '#ff0000' })); });
 test('the daily toy visits every toy but the card', () => { const s = new Set(); for (let i = 0; i < 40; i++) s.add(dailyToy(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))); assert.equal(s.size, NAMES.length - 1); });
+test('cards: every card in every style, and only the styles that were asked for', () => {
+  const all = cards(sample(), L, pickStyles('all')); assert.equal(Object.keys(all).length, STYLES.length * CARDS.length + 1); for (const s of STYLES) for (const c of CARDS) assert.ok(all[`cards/${s.id}/${c.id}.svg`], `${s.id}/${c.id}`);
+  for (const m of all['cards/README.md'].matchAll(/(?:src="|\]\()([^")]+\.svg)/g)) assert.ok(all['cards/' + m[1]], m[1]);
+  assert.deepEqual(pickStyles(' Kawaii, neon kawaii '), ['kawaii', 'neon']); assert.deepEqual(pickStyles('none'), []); assert.deepEqual(pickStyles(''), STYLES.map((s) => s.id)); assert.throws(() => pickStyles('neon, sparkly'), /unknown style "sparkly"/); assert.deepEqual(cards(sample(), L, []), {}); assert.throws(() => drawCard('year', 'nope', sample(), L), /no card/);
+  assert.ok(!Object.keys(pictures(sample(), 'en', DAY, { styles: 'none' })).some((f) => f.startsWith('cards/'))); assert.equal(Object.keys(pictures(sample(), 'en', DAY, { styles: 'pop' })).filter((f) => f.startsWith('cards/')).length, CARDS.length + 1);
+});
+test('cards: the numbers on them are the real ones', () => {
+  const D = sample(), svg = (c, o) => drawCard(c, 'paper', D, L, o); for (const [who, P] of Object.entries(PEOPLE)) for (const q of scores(P)) assert.ok(Number.isInteger(q[2]) && q[2] >= 0 && q[2] <= 100, `${who}: ${q[0]} ${q[2]}`);
+  assert.match(svg('hero', { name: 'Octo', tagline: 'Tea first' }), /aria-label="Header: octo-crafter"/); assert.notEqual(svg('hero', { name: 'Octo' }), svg('hero')); assert.equal(D.mix[0][0], 'TypeScript'); assert.ok(D.commits.length > 50);
+  const quiet = bare(() => 0); for (const c of CARDS) for (const s of STYLES) wellFormed(drawCard(c.id, s.id, quiet, speak('ja')), `quiet ${s.id}/${c.id}`);
+});

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** What to do depends on why the workflow is running: a move, a pull request, a finished build, or the daily redraw. */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { pictures, table, speak } from './box.mjs';
 import { gather, rest } from './github.mjs';
 import { local } from './data.mjs';
@@ -10,9 +10,9 @@ import { review } from './toys/more.mjs';
 
 const e = process.env, out = e.TOYBOX_OUT || 'toybox-dist', lang = e.TOYBOX_LANG === 'ja' ? 'ja' : 'en', L = speak(lang), tz = e.TOYBOX_TIMEZONE || 'UTC', token = e.GITHUB_TOKEN, repo = e.GITHUB_REPOSITORY || 'you/you';
 const event = e.GITHUB_EVENT_PATH && existsSync(e.GITHUB_EVENT_PATH) ? JSON.parse(readFileSync(e.GITHUB_EVENT_PATH, 'utf8')) : {}, kind = e.GITHUB_EVENT_NAME ?? '';
-const save = (files) => { mkdirSync(out, { recursive: true }); for (const [n, s] of Object.entries(files)) writeFileSync(join(out, n), s); };
+const save = (files) => { mkdirSync(out, { recursive: true }); for (const [n, s] of Object.entries(files)) { mkdirSync(dirname(join(out, n)), { recursive: true }); writeFileSync(join(out, n), s); } };
 const loadState = () => { try { return { ...newState(), ...JSON.parse(readFileSync(join(out, 'state.json'), 'utf8')) }; } catch { return newState(); } };
-const keep = (state, today) => { if (existsSync(out)) for (const f of readdirSync(out)) if (/^maze-.*\.md$/.test(f)) rmSync(join(out, f)); save({ ...table(state, repo, today, lang), 'state.json': JSON.stringify(state) }); };
+const keep = (state, today) => { if (existsSync(out)) for (const f of readdirSync(out)) if (/^maze-.*\.md$/.test(f)) rmSync(join(out, f)); save({ ...table(state, repo, today, lang, existsSync(join(out, 'cards', 'README.md'))), 'state.json': JSON.stringify(state) }); };
 
 /** When many people play at once GitHub drops some of the waiting runs, so every run plays all the moves that are still open. */
 async function waiting() {
@@ -49,6 +49,6 @@ async function main() {
   if (kind === 'issues') { if (!/^toybox:/i.test(event.issue?.title ?? '')) return console.log('not a move'); await playAll(state, today); return keep(state, today); }
   if (kind === 'workflow_run') { await onBuild(state); await playAll(state, today); return keep(state, today); }
   const user = e.TOYBOX_USER || repo.split('/')[0]; let metro = null; const file = e.TOYBOX_METRO; if (file && existsSync(file)) metro = JSON.parse(readFileSync(file, 'utf8'));
-  save(pictures(await gather(user, token, tz, metro, e.TOYBOX_HIDE), lang, today)); await playAll(state, today); keep(state, today); console.log(`${readdirSync(out).length} files in ${out}`);
+  rmSync(join(out, 'cards'), { recursive: true, force: true }); save(pictures(await gather(user, token, tz, metro, e.TOYBOX_HIDE), lang, today, { styles: e.TOYBOX_STYLES || 'all', name: e.TOYBOX_NAME, tagline: e.TOYBOX_TAGLINE })); await playAll(state, today); keep(state, today); console.log(`${readdirSync(out).length} files in ${out}`);
 }
 if (process.argv[1]?.endsWith('cli.mjs')) main().catch((err) => { console.error('commit-toybox: ' + err.message); process.exit(1); });

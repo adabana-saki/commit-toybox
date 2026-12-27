@@ -9,7 +9,7 @@ jp = {c for c in src if ord(c) > 0x2e7f}
 latin = {chr(c) for c in range(32, 127)} | set('…·×–—‘’“”éèüöäñçåøß')
 kana = set('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわん')
 allkana = {chr(c) for c in list(range(0x3041, 0x3097)) + list(range(0x30a1, 0x30fd))} | set('、。「」（）！？ー・　年月日')
-FONTS = {'sans': ('zen-kaku-gothic-new', '700', latin | jp | allkana), 'bold': ('dela-gothic-one', '400', latin | jp), 'dot': ('dotgothic16', '400', latin | jp), 'serif': ('shippori-mincho', '700', latin | jp | kana), 'mono': ('ibm-plex-mono', '600', latin), 'brush': ('yuji-syuku', '400', set('問なんと読む？')), 'old': ('yuji-hentaigana-akebono', '400', kana)}
+FONTS = {'sans': ('zen-kaku-gothic-new', '700', latin | jp | allkana), 'bold': ('dela-gothic-one', '400', latin | jp), 'dot': ('dotgothic16', '400', latin | jp), 'serif': ('shippori-mincho', '700', latin | jp | kana), 'mono': ('ibm-plex-mono', '600', latin), 'brush': ('yuji-syuku', '400', set('問なんと読む？')), 'old': ('yuji-hentaigana-akebono', '400', kana), 'round': ('zen-maru-gothic', '700', latin | {c for c in open('src/cards.mjs', encoding='utf8').read() if ord(c) > 0x2e7f} | allkana), 'tech': ('chakra-petch', '600', latin)}
 def used(font):
     """Only the Japanese that is really set in this font."""
     out = set()

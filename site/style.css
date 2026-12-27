@@ -40,3 +40,6 @@ pre{margin:10px 0 0;padding:13px 15px;background:#090b13;border-radius:6px;overf
 li .btn{flex:0 0 auto;min-width:150px}
 footer{border-top:1px solid var(--line);margin-top:64px;padding-block:22px 40px;color:var(--soft);font-size:15px}footer p{margin:0;max-width:52em}
 @media(max-width:640px){nav{gap:8px}nav a,nav button{padding:8px 10px;font-size:14px}.mark{font-size:16px}.bar{gap:8px}.bar,main,footer{padding-inline:16px}h1{margin-top:22px}form button{width:100%}label{max-width:none}li{flex-direction:column;align-items:stretch}li .btn{width:100%}}
+
+.chip{font:700 15px Karla,var(--jp);background:transparent;color:inherit;border:2px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer}.chip:hover{border-color:var(--sun)}.chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1b1a10}.chip:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.hint{margin:14px 0 16px;opacity:.8}#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}#cards img{display:block;width:100%;height:auto;border-radius:8px}#cards img.wide{grid-column:1/-1}#cardcode{margin-top:18px;white-space:pre-wrap;word-break:break-all}
