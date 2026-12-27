@@ -14,13 +14,18 @@ const save = (files) => { mkdirSync(out, { recursive: true }); for (const [n, s]
 const loadState = () => { try { return { ...newState(), ...JSON.parse(readFileSync(join(out, 'state.json'), 'utf8')) }; } catch { return newState(); } };
 const keep = (state, today) => { if (existsSync(out)) for (const f of readdirSync(out)) if (/^maze-.*\.md$/.test(f)) rmSync(join(out, f)); save({ ...table(state, repo, today, lang), 'state.json': JSON.stringify(state) }); };
 
-export async function onIssue(state, today, api = rest) {
-  const i = event.issue, r = move(state, i.title, i.user.login, today, L, `${repo}${today}`.toLowerCase()), page = { paint: 'canvas', reversi: 'reversi', escaped: 'maze' }[r.kind];
-  const back = `${e.GITHUB_SERVER_URL || 'https://github.com'}/${repo}/blob/${e.TOYBOX_BRANCH || 'toybox'}/${page ?? 'README'}.md`;
-  await api(token, 'POST', `/repos/${repo}/issues/${i.number}/comments`, { body: `${r.say}\n\n[${L('Back to the toybox', 'おもちゃ箱に戻る')}](${back})\n\n<sub>${L('The picture can take a minute or two to change.', '絵が変わるまで1、2分かかることがあります。')}</sub>` });
-  await api(token, 'PATCH', `/repos/${repo}/issues/${i.number}`, { state: 'closed', state_reason: r.ok ? 'completed' : 'not_planned' });
-  return r;
+/** When many people play at once GitHub drops some of the waiting runs, so every run plays all the moves that are still open. */
+async function waiting() {
+  const now = event.issue && kind === 'issues' ? [event.issue] : []; let open = [];
+  try { open = await rest(token, 'GET', `/repos/${repo}/issues?state=open&sort=created&direction=asc&per_page=100`); } catch (err) { if (!now.length) return []; console.log(err.message); }
+  const all = [...open, ...now].filter((i) => !i.pull_request && /^toybox:/i.test(i.title)); return [...new Map(all.map((i) => [i.number, i])).values()].sort((x, y) => x.number - y.number);
 }
+async function answer(state, today, i) {
+  const r = move(state, i.title, i.user.login, today, L, `${repo}${today}`.toLowerCase()), page = { paint: 'canvas', reversi: 'reversi', escaped: 'maze' }[r.kind], home = `${e.GITHUB_SERVER_URL || 'https://github.com'}/${repo}/blob/${e.TOYBOX_BRANCH || 'toybox'}/${page ?? 'README'}.md`;
+  await rest(token, 'POST', `/repos/${repo}/issues/${i.number}/comments`, { body: `${r.say}\n\n[${L('Back to the toybox', 'おもちゃ箱に戻る')}](${home})\n\n<sub>${L('The picture can take a minute or two to change.', '絵が変わるまで1、2分かかることがあります。')}</sub>` });
+  await rest(token, 'PATCH', `/repos/${repo}/issues/${i.number}`, { state: 'closed', state_reason: r.ok ? 'completed' : 'not_planned' }); console.log(`#${i.number} ${r.say.split('\n')[0]}`);
+}
+const playAll = async (state, today) => { for (const i of await waiting()) await answer(state, today, i).catch((err) => console.log(`#${i.number} ${err.message}`)); };
 async function onBuild(state) {
   const w = event.workflow_run, name = String(w.name).slice(0, 48);
   if (w.conclusion === 'success') { if (state.wreath && !state.wreath.back && state.wreath.name === name) state.wreath = { ...state.wreath, back: true, at: w.updated_at }; return; }
@@ -41,9 +46,9 @@ async function main() {
   const today = local(new Date().toISOString(), tz).date;
   if (kind.startsWith('pull_request')) return onPull();
   const state = loadState();
-  if (kind === 'issues') { if (!/^toybox:/i.test(event.issue?.title ?? '')) return console.log('not a move'); const r = await onIssue(state, today); console.log(r.say); return keep(state, today); }
-  if (kind === 'workflow_run') { await onBuild(state); return keep(state, today); }
+  if (kind === 'issues') { if (!/^toybox:/i.test(event.issue?.title ?? '')) return console.log('not a move'); await playAll(state, today); return keep(state, today); }
+  if (kind === 'workflow_run') { await onBuild(state); await playAll(state, today); return keep(state, today); }
   const user = e.TOYBOX_USER || repo.split('/')[0]; let metro = null; const file = e.TOYBOX_METRO; if (file && existsSync(file)) metro = JSON.parse(readFileSync(file, 'utf8'));
-  save(pictures(await gather(user, token, tz, metro), lang, today)); keep(state, today); console.log(`${readdirSync(out).length} files in ${out}`);
+  save(pictures(await gather(user, token, tz, metro), lang, today)); await playAll(state, today); keep(state, today); console.log(`${readdirSync(out).length} files in ${out}`);
 }
 if (process.argv[1]?.endsWith('cli.mjs')) main().catch((err) => { console.error('commit-toybox: ' + err.message); process.exit(1); });

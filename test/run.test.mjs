@@ -6,11 +6,12 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-const now = Date.now(), iso = (d) => new Date(now - d * 864e5).toISOString(), dir = mkdtempSync(join(tmpdir(), 'toybox-')), out = join(dir, 'out'), log = []; let comments = [], readOnly = false;
+const now = Date.now(), iso = (d) => new Date(now - d * 864e5).toISOString(), dir = mkdtempSync(join(tmpdir(), 'toybox-')), out = join(dir, 'out'), log = []; let open = [], comments = [], readOnly = false;
 const user = { id: 'U1', login: 'amy', contributionsCollection: { contributionCalendar: { weeks: Array.from({ length: 53 }, (_, w) => ({ contributionDays: Array.from({ length: 7 }, (_, d) => ({ date: iso(370 - w * 7 - d).slice(0, 10), contributionCount: (w * d) % 5 })) })) } }, repositories: { nodes: [{ name: 'teapot', isArchived: false, isPrivate: false, createdAt: iso(300), pushedAt: iso(0), diskUsage: 90, stargazerCount: 1, primaryLanguage: { name: 'Go' } }, { name: 'secret-plans', isArchived: false, isPrivate: true, createdAt: iso(9), pushedAt: iso(0), diskUsage: 1, stargazerCount: 0, primaryLanguage: null }] }, readme: { isPrivate: false, object: { text: '![a](b) <img src=c>' } } };
 const server = createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => {
   const body = b && JSON.parse(b); log.push([q.method, q.url, body]); const send = (j, s = 200) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(j)); };
   if (q.url === '/graphql') return send({ data: body.query.includes('repositories(') ? { user } : { user: { id: 'U1' }, c0: { defaultBranchRef: { target: { history: { nodes: [{ messageHeadline: 'Boil <water> & wait', committedDate: iso(0) }] } } } }, s0: { stargazers: { edges: [{ starredAt: iso(1), node: { login: 'bob' } }] } } } });
+  if (q.url.includes('/issues?')) return send(open);
   if (q.url.endsWith('/jobs')) return send({ jobs: [{ name: 'build', conclusion: 'failure', steps: [{ name: 'Set up', conclusion: 'success' }, { name: 'Run npm test', conclusion: 'failure' }] }] });
   if (q.url.includes('/files')) return send([{ filename: 'src/a.js' }]);
   if (q.method === 'GET' && q.url.includes('/comments')) return send(comments); return readOnly && q.method === 'POST' ? send({}, 403) : send({});
@@ -23,8 +24,12 @@ test('the daily run draws everything and keeps private work private', async () =
   for (const f of readdirSync(out)) assert.doesNotMatch(readFileSync(join(out, f), 'utf8'), /secret-plans/, f); assert.match(readFileSync(join(out, 'phone.svg'), 'utf8'), /bob starred teapot/);
 });
 test('a move is played, answered and closed, and the other pictures stay', async () => {
-  const { code, e } = await run('issues', issue('toybox: reversi d3')); assert.equal(code, 0, e); assert.equal(state().reversi.log.length, 2); const [c, p] = log; assert.equal(c[0], 'POST'); assert.match(c[2].body, /You played d3/); assert.deepEqual(p[2], { state: 'closed', state_reason: 'completed' }); assert.ok(existsSync(join(out, 'card.svg')));
-  await run('issues', issue('toybox: reversi a1', 'cat')); assert.equal(state().reversi.log.length, 2); assert.equal(log[1][2].state_reason, 'not_planned');
+  const { code, e } = await run('issues', issue('toybox: reversi d3')); assert.equal(code, 0, e); assert.equal(state().reversi.log.length, 2); const [c, p] = log.filter((l) => l[0] !== 'GET'); assert.equal(c[0], 'POST'); assert.match(c[2].body, /You played d3/); assert.deepEqual(p[2], { state: 'closed', state_reason: 'completed' }); assert.ok(existsSync(join(out, 'card.svg')));
+  await run('issues', issue('toybox: reversi a1', 'cat')); assert.equal(state().reversi.log.length, 2); assert.equal(log.find((l) => l[0] === 'PATCH')[2].state_reason, 'not_planned');
+});
+test('moves that were skipped in a rush are played later, in order', async () => {
+  const mk = (number, title, login, more) => ({ number, title, user: { login }, ...more }); open = [mk(9, 'toybox: paint B2 blue', 'dan'), mk(8, 'toybox: paint B2 red', 'eve'), mk(7, 'toybox: paint C3 green', 'bob'), mk(4, 'A real bug', 'zed'), mk(5, 'toybox: paint D4 red', 'pat', { pull_request: {} })];
+  assert.equal((await run('issues', { issue: open[2] })).code, 0); const s = state().canvas; assert.equal(s.cells.B2, 'blue', 'the later painter is on top'); assert.equal(s.cells.C3, 'green'); assert.equal(s.cells.D4, undefined); assert.deepEqual(log.filter((l) => l[0] === 'PATCH').map((l) => l[1].split('/').at(-1)), ['7', '8', '9']); open = [];
 });
 test('ordinary issues are left alone', async () => { const { code } = await run('issues', issue('Your site is down')); assert.equal(code, 0); assert.equal(log.length, 0); });
 test('a failed check gets flowers, and a later success takes them back', async () => {
