@@ -49,6 +49,6 @@ async function main() {
   if (kind === 'issues') { if (!/^toybox:/i.test(event.issue?.title ?? '')) return console.log('not a move'); await playAll(state, today); return keep(state, today); }
   if (kind === 'workflow_run') { await onBuild(state); await playAll(state, today); return keep(state, today); }
   const user = e.TOYBOX_USER || repo.split('/')[0]; let metro = null; const file = e.TOYBOX_METRO; if (file && existsSync(file)) metro = JSON.parse(readFileSync(file, 'utf8'));
-  save(pictures(await gather(user, token, tz, metro), lang, today)); await playAll(state, today); keep(state, today); console.log(`${readdirSync(out).length} files in ${out}`);
+  save(pictures(await gather(user, token, tz, metro, e.TOYBOX_HIDE), lang, today)); await playAll(state, today); keep(state, today); console.log(`${readdirSync(out).length} files in ${out}`);
 }
 if (process.argv[1]?.endsWith('cli.mjs')) main().catch((err) => { console.error('commit-toybox: ' + err.message); process.exit(1); });

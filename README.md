@@ -102,6 +102,7 @@ Everything lives on a branch called `toybox`: the pictures, the game pages and t
 | `timezone` | `UTC` | Where you live, for late nights and the start of a new day |
 | `user` | repository owner | Whose activity to draw |
 | `metro` | `.github/metro.json` | Your own metro map (see below). Needs `actions/checkout` before this step |
+| `hide` | | Repositories to leave out of every picture, separated by commas |
 | `branch` | `toybox` | Where it all goes. **The branch is replaced on every run** |
 
 ### How the games work

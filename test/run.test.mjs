@@ -17,7 +17,7 @@ const server = createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)
   if (q.method === 'GET' && q.url.includes('/comments')) return send(comments); return readOnly && q.method === 'POST' ? send({}, 403) : send({});
 }); });
 await new Promise((ok) => server.listen(0, ok)); const port = server.address().port;
-const run = (name, event) => new Promise((ok) => { const f = join(dir, 'event.json'); writeFileSync(f, JSON.stringify(event ?? {})); log.length = 0; const p = spawn(process.execPath, ['src/cli.mjs'], { env: { PATH: process.env.PATH, GITHUB_API_URL: `http://127.0.0.1:${port}`, GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'amy/amy', GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: f, TOYBOX_OUT: out, GITHUB_STEP_SUMMARY: join(dir, 'summary.md') } }); let e = ''; p.stderr.on('data', (c) => (e += c)); p.on('close', (code) => ok({ code, e })); });
+const run = (name, event, extra) => new Promise((ok) => { const f = join(dir, 'event.json'); writeFileSync(f, JSON.stringify(event ?? {})); log.length = 0; const p = spawn(process.execPath, ['src/cli.mjs'], { env: { PATH: process.env.PATH, GITHUB_API_URL: `http://127.0.0.1:${port}`, GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'amy/amy', GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: f, TOYBOX_OUT: out, GITHUB_STEP_SUMMARY: join(dir, 'summary.md'), ...extra } }); let e = ''; p.stderr.on('data', (c) => (e += c)); p.on('close', (code) => ok({ code, e })); });
 const state = () => JSON.parse(readFileSync(join(out, 'state.json'), 'utf8')), issue = (title, login = 'bob') => ({ issue: { number: 7, title, user: { login } } });
 test('the daily run draws everything and keeps private work private', async () => {
   const { code, e } = await run('schedule'); assert.equal(code, 0, e); for (const f of ['card.svg', 'today.svg', 'reversi.md', 'maze.md', 'README.md', 'state.json', 'wreath.svg']) assert.ok(existsSync(join(out, f)), f);
@@ -39,5 +39,9 @@ test('a failed check gets flowers, and a later success takes them back', async (
 test('a pull request is reviewed once', async () => {
   const p = { pull_request: { number: 3, title: 'Pour faster', user: { login: 'bob' }, additions: 9, deletions: 1 } }; assert.equal((await run('pull_request', p)).code, 0); const said = log.find((l) => l[0] === 'POST'); assert.match(said[2].body, /Pour faster/); comments = [{ body: said[2].body }]; await run('pull_request', p); assert.ok(!log.some((l) => l[0] === 'POST'));
   comments = []; readOnly = true; assert.equal((await run('pull_request', p)).code, 0, 'a fork is no reason to fail'); assert.match(readFileSync(join(dir, 'summary.md'), 'utf8'), /Pour faster/); readOnly = false;
+});
+test('hidden repositories stay out of every picture', async () => {
+  const kept = user.repositories.nodes; user.repositories.nodes = [...kept, { ...kept[0], name: 'Old-Homework' }]; const seen = () => readdirSync(out).filter((f) => /old-homework/i.test(readFileSync(join(out, f), 'utf8')));
+  assert.equal((await run('schedule')).code, 0); assert.ok(seen().includes('city.svg')); assert.equal((await run('schedule', {}, { TOYBOX_HIDE: 'amy/other, old-homework' })).code, 0); assert.deepEqual(seen(), []); user.repositories.nodes = kept;
 });
 test('a missing token or user fails with a clear message', async () => { user.repositories.nodes = []; assert.equal((await run('schedule')).code, 0, 'no repositories is fine'); server.close(); server.closeAllConnections(); assert.equal((await run('schedule')).code, 1); });

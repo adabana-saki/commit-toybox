@@ -12,11 +12,12 @@ async function graphql(token, query, variables) {
   const j = await r.json(); if (!j.data?.user) throw new Error(j.errors?.[0]?.message ?? `there is no GitHub user called "${variables.u}"`); return j.data;
 }
 /** Public facts only: private repositories never reach the pictures. */
-export async function gather(user, token, tz = 'UTC', metro = null) {
+export async function gather(user, token, tz = 'UTC', metro = null, hide = '') {
+  const hidden = new Set(hide.toLowerCase().split(/[\s,]+/).filter(Boolean).map((n) => n.split('/').pop()));
   const { user: u } = await graphql(token, `query($u:String!){user(login:$u){id login contributionsCollection{contributionCalendar{weeks{contributionDays{date contributionCount}}}}
     repositories(first:100,ownerAffiliations:OWNER,privacy:PUBLIC,isFork:false,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{name isArchived isPrivate createdAt pushedAt diskUsage stargazerCount primaryLanguage{name}}}
     readme:repository(name:$u){isPrivate object(expression:"HEAD:README.md"){... on Blob{text}}}}}`, { u: user });
-  const nodes = u.repositories.nodes.filter((r) => !r.isPrivate), repos = nodes.map((r) => ({ name: r.name, lang: r.primaryLanguage?.name ?? null, stars: r.stargazerCount, pushed: r.pushedAt, created: r.createdAt, size: r.diskUsage ?? 0, archived: r.isArchived }));
+  const nodes = u.repositories.nodes.filter((r) => !r.isPrivate && !hidden.has(r.name.toLowerCase())), repos = nodes.map((r) => ({ name: r.name, lang: r.primaryLanguage?.name ?? null, stars: r.stargazerCount, pushed: r.pushedAt, created: r.createdAt, size: r.diskUsage ?? 0, archived: r.isArchived }));
   const commits = [], stars = [];
   if (nodes.length) {
     const top = nodes.slice(0, 8), hot = nodes.filter((r) => r.stargazerCount).slice(0, 20), q = [...top.map((r, i) => `c${i}:repository(owner:$u,name:${JSON.stringify(r.name)}){defaultBranchRef{target{... on Commit{history(first:60,author:{id:$id}){nodes{messageHeadline committedDate}}}}}}`), ...hot.map((r, i) => `s${i}:repository(owner:$u,name:${JSON.stringify(r.name)}){stargazers(last:3){edges{starredAt node{login}}}}`)];
